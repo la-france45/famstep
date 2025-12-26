@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http//www.thymeleaf.org">
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
@@ -99,6 +99,12 @@
 <body>
 
     <h1>FamStep</h1>
+    
+    <!-- ログアウト -->
+<div style="text-align: right; margin-bottom: 10px;">
+    <a th:href="@{/logout}">ログアウト</a>
+</div>
+
 
     <p>
         ようこそ <strong th:text="${loginUser.name}">ユーザー名</strong> さん
@@ -152,10 +158,10 @@
             <tr th:each="todo : ${todoList}">
                 <td th:text="${todo.title}"></td>
                 <td th:text="${todo.dueDate != null ? todo.dueDate : '期限なし'}"></td>
-                <td th:text="${todo.completed ? '完了' : '未完了'}"></td>
+                <td th:text="${todo.status ? '完了' : '未完了'}"></td>
 
                 <!-- 子ユーザーのみ -->
-                <td th:if="${loginUser.child and !todo.completed}">
+                <td th:if="${loginUser.isChild() and !todo.status}">
                     <form th:action="@{/todo/complete}" method="post">
                         <input type="hidden" name="todoId" th:value="${todo.id}">
                         <button type="submit">完了</button>

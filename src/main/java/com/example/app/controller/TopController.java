@@ -43,10 +43,15 @@ public class TopController {
 	
 	@GetMapping("/top")
 	public String top(
-			@SessionAttribute("loginUser")User loginUser,
-			@RequestParam(required = false)Integer childId,
-			Model model,
-			HttpSession session) {
+	        @SessionAttribute(value = "loginUser", required = false) User loginUser,
+	        @RequestParam(required = false) Integer childId,
+	        Model model,
+	        HttpSession session) {
+
+	    // 🔒 未ログインチェック（設計書 17.4）
+	    if (loginUser == null) {
+	        return "redirect:/login";
+	    }
 						
 		// 対象子ユーザーID決定
 		int targetChildId;
