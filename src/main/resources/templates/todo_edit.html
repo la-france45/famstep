@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>TODO管理（親）</title>
+
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f5f7fa;
+        }
+        .container {
+            width: 900px;
+            margin: 20px auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        h2 {
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+        }
+        th {
+            background-color: #eee;
+        }
+        .error {
+            color: red;
+        }
+        .btn {
+            padding: 5px 10px;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>📝 TODO管理（親ユーザー）</h1>
+
+
+<!-- 子ユーザー選択 -->
+<form method="get" th:action="@{/todo/edit}">
+    <select name="childId" onchange="this.form.submit()">
+        <option th:each="c : ${childList}"
+                th:value="${c.id}"
+                th:text="${c.name}"
+                th:selected="${c.id == selectedChildId}">
+        </option>
+    </select>
+</form>
+
+<hr>
+
+<!-- TODO一覧 -->
+<table border="1">
+<tr>
+    <th>タイトル</th>
+    <th>期限</th>
+    <th>ポイント</th>
+    <th>操作</th>
+</tr>
+<tr th:each="todo : ${todoList}">
+    <td th:text="${todo.title}"></td>
+    <td th:text="${todo.dueDate != null ? todo.dueDate : '期限なし'}"></td>
+    <td th:text="${todo.point}"></td>
+    <td>
+        <a th:href="@{/todo/edit(childId=${selectedChildId}, todoId=${todo.id})}">
+            編集
+        </a>
+        <form th:action="@{/todo/delete}" method="post" style="display:inline">
+            <input type="hidden" name="todoId" th:value="${todo.id}">
+            <input type="hidden" name="childId" th:value="${selectedChildId}">
+            <button type="submit">削除</button>
+        </form>
+    </td>
+</tr>
+</table>
+
+<hr>
+
+<!-- 新規登録 / 編集フォーム -->
+<h2 th:text="${editTodo != null ? 'TODO編集' : 'TODO新規登録'}"></h2>
+
+<form th:action="@{${editTodo != null ? '/todo/update' : '/todo/create'}}"
+      method="post">
+
+    <input type="hidden" name="childId" th:value="${selectedChildId}">
+    <input type="hidden" name="todoId" th:if="${editTodo != null}"
+           th:value="${editTodo.id}">
+
+    <div>
+        タイトル：
+        <input type="text" name="title"
+               th:value="${editTodo != null ? editTodo.title : ''}">
+    </div>
+
+    <div>
+        期限：
+        <input type="date" name="dueDate"
+               th:value="${editTodo != null ? editTodo.dueDate : ''}">
+    </div>
+
+    <div>
+        ポイント：
+        <input type="number" name="point"
+               th:value="${editTodo != null ? editTodo.point : 10}">
+    </div>
+
+    <button type="submit">
+        <span th:text="${editTodo != null ? '更新' : '登録'}"></span>
+    </button>
+</form>
+
+<hr>
+<a th:href="@{/top}">トップへ戻る</a>
+
+</div>
+</body>
+</html>
