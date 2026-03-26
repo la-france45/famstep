@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ポイント管理（親）</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f5f7fa;
+        }
+
+        .container {
+            width: 700px;
+            margin: 20px auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 5px;
+            margin-top: 25px;
+        }
+
+        .box {
+            margin-top: 15px;
+        }
+
+        label {
+            display: inline-block;
+            width: 160px;
+        }
+
+        input[type="number"] {
+            width: 120px;
+        }
+
+        button {
+            padding: 5px 12px;
+            margin-left: 5px;
+        }
+
+        .danger {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+
+        .info {
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+
+        .error {
+            color: red;
+            font-size: 0.9em;
+        }
+    </style>
+
+</head>
+
+<body>
+    <div class="container">
+
+        <!-- FlashAttribute表示 -->
+         <div th:replace="fragments/message :: flashMessage"></div>
+
+        <h1>🌟 ポイント管理 🌟</h1>
+
+        <!-- 子ユーザー選択 -->
+        <form th:action="@{/point/edit}" method="get">
+            <label>子どもを選択</label>
+            <select name="childId" onchange="this.form.submit()">
+                <option th:each="c : ${childList}" th:value="${c.id}" th:text="${c.name}"
+                    th:selected="${c.id == selectedChildId}">
+                </option>
+            </select>
+        </form>
+
+        <!-- 現在のポイント状況 -->
+        <div class="box">
+            <h2>現在のポイント</h2>
+            <p>
+                獲得ポイント：
+                <strong th:text="${point.totalPoint}">0</strong> pt
+            </p>
+            <p>
+                目標ポイント：
+                <strong th:text="${point.targetPoint}">0</strong> pt
+            </p>
+        </div>
+
+        <!-- 目標ポイント更新 -->
+        <div class="box">
+            <h2>目標ポイント設定</h2>
+            <form th:action="@{/point/edit/update}" method="post" th:object="${point}">
+                <input type="hidden" th:field="*{childId}" th:value="${selectedChildId}">
+                <label>目標ポイントを設定：</label>
+                <input type="number" th:field="*{targetPoint}" th:value="${point.targetPoint}" min="0">
+                <button type="submit" class="info">更新</button>
+                <div class="error" th:errors="*{targetPoint}"></div>
+            </form>
+        </div>
+
+        <!-- 獲得ポイント管理 -->
+        <div class="box">
+            <h2>獲得ポイント管理</h2>
+
+            <!-- リセット -->
+            <form th:action="@{/point/edit/reset}" method="post" style="margin-bottom: 10px;" >
+                <input type="hidden" name="childId" th:value="${selectedChildId}">
+                <button type="button" 
+                        class="danger" 
+                        data-bs-toggle="modal" 
+                        data-bs-target="#resetPointModal">
+                    獲得ポイントをリセット
+                </button>
+            </form>
+           
+            <!-- 任意設定 -->
+            <form th:action="@{/point/edit/set-total}" method="post" th:object="${point}">
+                <input type="hidden" th:field="*{childId}" th:value="${selectedChildId}">
+                <label>獲得ポイントを指定：</label>
+                <input type="number" th:field="*{totalPoint}" th:value="${point.totalPoint}" min="0">
+                <button type="submit" class="info">設定</button>
+                <div class="error" th:errors="*{totalPoint}"></div>
+            </form>
+        </div>
+
+        <hr>
+        <a th:href="@{/top(childId=${selectedChildId})}">トップへ戻る</a>
+
+         <!-- モーダル -->
+            <div class="modal fade" id="resetPointModal" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+
+                        <!-- タイトル -->
+                         <div class="modal-header">
+                            <h5 class="modal-dialog-title">ポイント管理</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <!-- 本文 -->
+                        <div class="modal-body">獲得ポイントを０にリセットしますか？</div>
+                        <!-- フッター -->
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                            <!-- 実際に削除するform -->
+                            <form  th:action="@{/point/edit/reset}" method="post">
+                                <input type="hidden" name="childId" th:value="${selectedChildId}">
+                                <button type="submit" class="danger">OK</button>
+                            </form> 
+                        </div>
+                    
+                    </div>
+                </div>
+            </div>
+
+
+    </div><!-- container -->
+
+    <script src="/js/bootstrap.bundle.min.js"></script>
+
+    </body>
+
+</html>

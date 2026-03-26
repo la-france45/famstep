@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TODO管理（親）</title>
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
 
     <style>
         body {
             font-family: sans-serif;
             background-color: #f5f7fa;
         }
+
         .container {
             width: 900px;
             margin: 20px auto;
@@ -16,113 +20,251 @@
             padding: 20px;
             border-radius: 10px;
         }
+
         h2 {
             border-bottom: 2px solid #ccc;
             padding-bottom: 5px;
         }
+
         table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 10px;
         }
-        th, td {
+
+        th,
+        td {
             border: 1px solid #ccc;
             padding: 8px;
         }
+
         th {
             background-color: #eee;
         }
+
         .error {
             color: red;
         }
+
         .btn {
             padding: 5px 10px;
         }
+
+/* --- 1. 基本色（未選択時） --- */
+/* --- ①期限前・未完了 --- */
+tr {
+    background-color: #ffffff; /* 白 */
+    transition: background-color 0.2s;
+}
+
+/* --- ②期限切れ・未完了 --- */
+tr.expired-row {
+    background-color: #ffebee; /* 薄い赤 */
+}
+
+/* --- ③期限前・完了済 --- */
+tr.completed-row {
+    background-color: #e0e0e0; /* グレー */
+    color: #6c757d;
+}
+
+/* --- ④期限切れ・完了済 --- */
+tr.expired-row.completed-row {
+    background-color: #d1c4c4; /* 赤みのあるグレー */
+    color: #6c757d;
+}
+
+/* --- 2. 選択中（編集時）の色 --- */
+/* ① 選択中・期限前・未完了 */
+tr.editing-row {
+    background-color: #fff9c4 !important; /* 薄い黄色 */
+}
+
+/* ② 選択中・期限切れ・未完了 */
+tr.editing-row.expired-row {
+    background-color: #ffe0b2 !important; /* 薄いオレンジ */
+}
+
+/* ③ 選択中・完了済・期限前 */
+tr.editing-row.completed-row {
+    background-color: #e0e0e0 !important; /* グレー（未選択時と同じ） */
+    color: #6c757d;
+}
+
+/* ④ 選択中・完了済・期限切れ */
+tr.editing-row.expired-row.completed-row {
+    background-color: #d1c4c4 !important; /* 赤みのあるグレー（未選択時と同じ） */
+    color: #6c757d;
+}
+
+/* --- 3. ホバー処理（①と②の未選択時のみに限定） --- */
+/* ①期限前・未完了：ホバー有り（選択中・完了済でない場合のみ） */
+tr:not(.completed-row):not(.editing-row):hover {
+    background-color: #eeecec; /* ホバー時、薄いグレー */
+}
+
+/* ②期限切れ・未完了：ホバー有り（選択中・完了済でない場合のみ） */
+tr.expired-row:not(.completed-row):not(.editing-row):hover {
+    background-color: #ffcdd2; /* ホバー時、少し濃い赤 */
+}
+
+    
     </style>
 </head>
 
 <body>
-<div class="container">
+    <div class="container">
 
-    <h1>📝 TODO管理（親ユーザー）</h1>
+        <!-- TODO削除FlashAttribute -->
+        <div th:replace="fragments/message :: flashMessage"></div>
+
+        <h1>📝 TODO管理📝</h1>
 
 
-<!-- 子ユーザー選択 -->
-<form method="get" th:action="@{/todo/edit}">
-    <select name="childId" onchange="this.form.submit()">
-        <option th:each="c : ${childList}"
-                th:value="${c.id}"
-                th:text="${c.name}"
-                th:selected="${c.id == selectedChildId}">
-        </option>
-    </select>
-</form>
-
-<hr>
-
-<!-- TODO一覧 -->
-<table border="1">
-<tr>
-    <th>タイトル</th>
-    <th>期限</th>
-    <th>ポイント</th>
-    <th>操作</th>
-</tr>
-<tr th:each="todo : ${todoList}">
-    <td th:text="${todo.title}"></td>
-    <td th:text="${todo.dueDate != null ? todo.dueDate : '期限なし'}"></td>
-    <td th:text="${todo.point}"></td>
-    <td>
-        <a th:href="@{/todo/edit(childId=${selectedChildId}, todoId=${todo.id})}">
-            編集
-        </a>
-        <form th:action="@{/todo/delete}" method="post" style="display:inline">
-            <input type="hidden" name="todoId" th:value="${todo.id}">
-            <input type="hidden" name="childId" th:value="${selectedChildId}">
-            <button type="submit">削除</button>
+        <!-- 子ユーザー選択 -->
+        <form th:action="@{/todo/edit}" method="get">
+            <select name="childId" onchange="this.form.submit()">
+                <option th:each="c : ${childList}" th:value="${c.id}" th:text="${c.name}"
+                    th:selected="${c.id == selectedChildId}">
+                </option>
+            </select>
         </form>
-    </td>
-</tr>
-</table>
 
-<hr>
+        <hr>
 
-<!-- 新規登録 / 編集フォーム -->
-<h2 th:text="${editTodo != null ? 'TODO編集' : 'TODO新規登録'}"></h2>
+        <!-- TODO一覧 -->
+        <table border="1">
+            <tr>
+                <th>タイトル</th>
+                <th>期限</th>
+                <th>ポイント</th>
+                <th>操作</th>
+            </tr>
+            <tr th:each="todo : ${todoList}"
+                 th:classappend="|${todo.status ? 'completed-row' : ''} ${ (editTodo != null && editTodo.id == todo.id) ? 'editing-row' : ''} ${ (todo.dueDate != null && todo.dueDate.isBefore(today)) ? 'expired-row' : ''}|">
+                <td th:text="${todo.title}"></td>
+                <td th:text="${todo.dueDate != null ? todo.dueDate : '期限なし'}"></td>
+                <td th:text="${todo.point}"></td>
+                <td>
+                    <a th:href="@{/todo/edit(childId=${selectedChildId}, todoId=${todo.id})}">
+                        編集
+                    </a>
+                    <form th:action="@{/todo/edit/delete}" method="post" style="display:inline">
 
-<form th:action="@{${editTodo != null ? '/todo/update' : '/todo/create'}}"
-      method="post">
+                        <input type="hidden" name="childId" th:value="${selectedChildId}">
+                        <!-- 通常時：削除可能 -->
+                        <button th:if="${editTodo == null or editTodo.id != todo.id}" 
+                                type="button"
+                                class="btn btn-danger" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#deleteModal"
+                                th:attr="data-todo-id=${todo.id}, data-todo-title=${todo.title}">
+                            削除
+                        </button>
+                        <!-- 編集中：削除不可 -->
+                        <button th:if="${editTodo != null and editTodo.id == todo.id}" 
+                                type="button"
+                                class="btn btn-secondary" 
+                                disabled>
+                            編集中
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        </table>
+        <!-- モーダル -->
+        <div class="modal fade" id="deleteModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
 
-    <input type="hidden" name="childId" th:value="${selectedChildId}">
-    <input type="hidden" name="todoId" th:if="${editTodo != null}"
-           th:value="${editTodo.id}">
+                    <!-- タイトル -->
+                    <div class="modal-header">
+                        <h5 class="modal-title">TODOタスク管理</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
 
-    <div>
-        タイトル：
-        <input type="text" name="title"
-               th:value="${editTodo != null ? editTodo.title : ''}">
+                    <!-- 本文 -->
+                    <div class="modal-body">削除しますか？</div>
+
+                    <!-- フッター -->
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+
+                        <!-- 実際に削除するform -->
+                        <form id="deleteForm" th:action="@{/todo/edit/delete}" method="post">
+                            <input type="hidden" name="todoId" id="deleteTodoId">
+                            <input type="hidden" name="childId" th:value="${selectedChildId}">
+                            <button type="submit" class="btn btn-danger">OK</button>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <hr>
+
+        <!-- 新規登録 / 編集フォーム -->
+        <h2 th:text="${editTodo != null ? 'TODO編集' : 'TODO新規登録'}"></h2>
+
+        <form th:action="@{${editTodo != null ? '/todo/edit/update' : '/todo/edit/create'}}" method="post"
+            th:object="${todo}">
+
+            <input type="hidden" th:field="*{childId}" th:value="${selectedChildId}">
+            <input type="hidden" th:field="*{id}" th:if="${editTodo != null}" th:value="${editTodo.id}">
+
+
+            <div>
+                タイトル：
+                <input type="text" th:field="*{title}">
+                <div class="error" th:errors="*{title}"></div>
+            </div>
+
+            <div>
+                期限：
+                <input type="date" th:field="*{dueDate}">
+            </div>
+
+            <div>
+                ポイント：
+                <input type="number" th:field="*{point}">
+                <div class="error" th:errors="*{point}"></div>
+            </div>
+
+            <button type="submit" th:text="${editTodo != null ? '更新' : '登録'}"></button>
+
+            <!-- TODO編集時のみ表示 -->
+            <a th:if="${editTodo != null}" th:href="@{/todo/edit(childId=${selectedChildId})}" class="btn btn-secondary"
+                style="margin-left: 10px;">
+                新規登録に戻る
+            </a>
+        </form>
+
+        <hr>
+        <a th:href="@{/top(childId=${selectedChildId})}">トップへ戻る</a>
+        ｜
+        <a th:href="@{/point/edit(childId=${selectedChildId})}">
+            ポイント管理へ
+        </a>
     </div>
 
-    <div>
-        期限：
-        <input type="date" name="dueDate"
-               th:value="${editTodo != null ? editTodo.dueDate : ''}">
-    </div>
+    <script src="/js/bootstrap.bundle.min.js"></script>
 
-    <div>
-        ポイント：
-        <input type="number" name="point"
-               th:value="${editTodo != null ? editTodo.point : 10}">
-    </div>
+    <script>
+        document.getElementById('deleteModal')
+            .addEventListener('show.bs.modal', function (event) {
 
-    <button type="submit">
-        <span th:text="${editTodo != null ? '更新' : '登録'}"></span>
-    </button>
-</form>
-
-<hr>
-<a th:href="@{/top}">トップへ戻る</a>
-
-</div>
+                // 1. クリックされた「削除ボタン」を取得 
+                const button = event.relatedTarget;
+                // 2. ボタンが持っていたid,titleを取得
+                const todoId = button.dataset.todoId;
+                const title = button.dataset.todoTitle;
+                // 3. モーダル内の隠しフォーム(hidden) に todoId をセット
+                document.getElementById('deleteTodoId').value = todoId;
+                // 4. モーダル文言変更
+                document.querySelector('.modal-body').textContent = '「' + title + ' 」を削除しますか？';
+            });
+    </script>
 </body>
+
 </html>

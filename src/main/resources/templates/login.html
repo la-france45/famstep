@@ -12,7 +12,7 @@
         }
 
         .login-container {
-            width: 320px;
+            width: 360px;
             margin: 100px auto;
             padding: 20px;
             background-color: #ffffff;
@@ -56,18 +56,23 @@
         <h1>ログイン</h1>
 
         <!-- エラーメッセージ表示 -->
-        <div class="error" th:if="${error}" th:text="${error}"></div>
+        <div class="error" th:if="${error}">
+            <p th:text="${error}"></p>
+        </div>
 
-        <form th:action="@{/login}" method="post">
-            <label>
-                ログインID
-                <input type="text" name="loginId" required>
-            </label>
+        <form th:action="@{/login}" method="post" th:object="${user}">
 
-            <label>
-                パスワード
-                <input type="password" name="password" required>
-            </label>
+            <div>
+                <label>ログインID</label><br>
+                <input type="text" th:field="*{loginId}">
+                <div class="error" th:errors="*{loginId}"></div>
+            </div>
+
+            <div>
+                <label>パスワード</label><br>
+                <input type="password" th:field="*{password}">
+                <div class="error" th:errors="*{password}"></div>
+            </div>
 
             <button type="submit">ログイン</button>
         </form>

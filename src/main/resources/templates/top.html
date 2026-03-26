@@ -124,23 +124,30 @@
     </div>
 
     <!-- ポイント獲得演出 -->
-    <div id="pointEffect" th:if="${point != null}" class="point-effect hidden">
+    <div id="pointEffect" th:if="${showPointEffect}" class="point-effect hidden">
         ⭐ ポイント獲得！ ⭐
     </div>
 
     <!-- 目標ポイント達成演出 -->
-    <div id="targetEffect" th:if="${targetAchieved}" class="target-effect hidden">
+    <div id="targetEffect" th:if="${showTargetAchieved}" class="target-effect hidden">
         🎉 目標達成！おめでとう！ 🎉
     </div>
 
     <!-- レベルアップ演出 -->
-    <div id="levelUpEffect" th:if="${prevLevel != null and level > prevLevel}" class="levelup-effect hidden">
+    <div id="levelUpEffect" th:if="${showLevelUp}" class="levelup-effect hidden">
         🎊 レベルアップ！ 🎊
     </div>
 
     <!-- ポイント表示 -->
     <div class="box">
-        <h2>🌟 ポイント</h2>
+        <h2>🌟 ポイント
+            <span th:if="${loginUser.role == 'PARENT'}" style="font-style: 14px;">
+                ｜
+                <a th:href="@{/point/edit(childId=${selectedChildId})}">
+                    管理
+                </a>
+            </span>
+        </h2>
         <div class="point-area">
             <p>レベル：Lv<span th:text="${level}"></span></p>
         </div>
@@ -153,7 +160,14 @@
 
     <!-- TODO一覧 -->
     <div class="box">
-        <h2>📝 TODO</h2>
+        <h2>📝 TODO
+            <span th:if="${loginUser.role == 'PARENT'}" style="font-style: 14px;">
+                ｜
+                <a th:href="@{/todo/edit(childId=${selectedChildId})}">
+                    管理
+                </a>
+            </span>
+        </h2>
         <table>
             <tr th:each="todo : ${todoList}">
                 <td th:text="${todo.title}"></td>
@@ -211,31 +225,64 @@
     <script>
         window.onload = function () {
 
-            const levelUpEffect = document.getElementById("levelUpEffect");
-            const targetEffect = document.getElementById("targetEffect");
+            // ===== 演出DOM取得 =====
             const pointEffect = document.getElementById("pointEffect");
+            const targetEffect = document.getElementById("targetEffect");
+            const levelUpEffect = document.getElementById("levelUpEffect");
 
-            // ① レベルアップ（最優先）
+            // ===== 表示する演出を順番に入れる配列 =====
+            const effects = [];
+
+            // 表示順：ポイント → 目標 → レベルアップ
+            if (pointEffect) {
+                effects.push({
+                    element: pointEffect,
+                    duration: 1500
+                });
+            }
+
+            if (targetEffect) {
+                effects.push({
+                    element: targetEffect,
+                    duration: 2000
+                })
+            }
+            
             if (levelUpEffect) {
-                levelUpEffect.classList.remove("hidden");
-                setTimeout(() => {
-                    levelUpEffect.style.display = "none";
-                }, 2000);
+                effects.push({
+                    element: levelUpEffect,
+                    duration: 2000
+                })
             }
-            // ② 目標達成
-            else if (targetEffect) {
-                targetEffect.classList.remove("hidden");
-                setTimeout(() => {
-                    targetEffect.style.display = "none";
-                }, 2000);
+
+            // ===== 演出がなければ何もしない =====
+            if (effects.length === 0) {
+                return;
             }
-            // ③ 通常ポイント獲得
-            else if (pointEffect) {
-                pointEffect.classList.remove("hidden");
+
+            // ===== 演出を順番に表示する関数 =====
+            function playEffect(index) {
+
+                // 全部表示し終わったら終了
+                if (index >= effects.length) {
+                    return;
+                }
+
+                // リストの中から表示する演出を取得
+                const current = effects[index];
+
+                // 表示
+                current.element.classList.remove("hidden");
+
+                // 指定時間後に消して次へ
                 setTimeout(() => {
-                    pointEffect.style.display = "none";
-                }, 1500);
+                    current.element.style.display = "none";     // 表示を消す
+                    playEffect(index + 1);      // 次の演出を実行
+                }, current.duration);
             }
+
+            // ===== 最初の演出を開始（実行） =====     実行後はplayEffect()関数をリストの最後まで繰り返す
+            playEffect(0);
         };
     </script>
 

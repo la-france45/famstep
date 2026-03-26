@@ -6,6 +6,7 @@ import lombok.Data;
 public class Message {
 
 	private int id;
+	private int userId;
 	private String message;
 	
 }

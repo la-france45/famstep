@@ -1,3 +1,5 @@
+// TODO: View確認用。最終的に削除すること。
+/*
 package com.example.app.controller;
 
 import java.util.List;
@@ -50,3 +52,4 @@ public class TopControllerMock {
         return "top";
     }
 }
+*/

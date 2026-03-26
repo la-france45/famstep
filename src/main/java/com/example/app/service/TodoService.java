@@ -11,9 +11,9 @@ public interface TodoService {
 	
 	Todo getTodoById(int todoId);
 
-    void createTodo(int childId, String title, LocalDate dueDate, int point);
+    void createTodo(int childId, String title, LocalDate dueDate, Integer point);
     
-    void updateTodo(int todoId, int childId, String title, LocalDate dueDate, int point);
+    void updateTodo(int todoId, int childId, String title, LocalDate dueDate, Integer point);
 
     void deleteTodo(int todoId);
     

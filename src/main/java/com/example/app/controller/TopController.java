@@ -20,48 +20,43 @@ import com.example.app.service.TodoService;
 
 @Controller
 public class TopController {
-
 	private final TodoService todoService;
 	private final ScheduleService scheduleService;
 	private final PointService pointService;
 	private final MessageService messageService;
 	private final LoginService loginService;
-	
-	public TopController(
-            TodoService todoService,
-            ScheduleService scheduleService,
-            PointService pointService,
-            MessageService messageService,
-            LoginService loginService) {
 
-        this.todoService = todoService;
-        this.scheduleService = scheduleService;
-        this.pointService = pointService;
-        this.messageService = messageService;
-        this.loginService = loginService;
-    }
-	
+	public TopController(
+			TodoService todoService,
+			ScheduleService scheduleService,
+			PointService pointService,
+			MessageService messageService,
+			LoginService loginService) {
+
+		this.todoService = todoService;
+		this.scheduleService = scheduleService;
+		this.pointService = pointService;
+		this.messageService = messageService;
+		this.loginService = loginService;
+	}
+
 	@GetMapping("/top")
 	public String top(
-	        @SessionAttribute(value = "loginUser", required = false) User loginUser,
-	        @RequestParam(required = false) Integer childId,
-	        Model model,
-	        HttpSession session) {
+			@SessionAttribute("loginUser") User loginUser,
+			@RequestParam(required = false) Integer childId,
+			@RequestParam(required = false) String from,
+			Model model,
+			HttpSession session) {
 
-	    // 🔒 未ログインチェック（設計書 17.4）
-	    if (loginUser == null) {
-	        return "redirect:/login";
-	    }
-						
 		// 対象子ユーザーID決定
 		int targetChildId;
 
-		if(loginUser.isParent()) {
-			
+		if (loginUser.isParent()) {
+
 			// 子ユーザー一覧取得（親用）
 			List<User> children = loginService.getAllChildren();
 			model.addAttribute("childList", children);
-			
+
 			if (childId != null) {
 				targetChildId = childId;
 			} else {
@@ -69,47 +64,52 @@ public class TopController {
 				targetChildId = children.get(0).getId();
 			}
 			model.addAttribute("selectedChildId", targetChildId);
-		}else {
+		} else {
 			// 子ユーザー自身の場合
 			targetChildId = loginUser.getId();
 		}
-		
+
 		// =========================
-        // 表示データ取得
-        // =========================
+		// 表示データ取得
+		// =========================
 		// TODO・スケジュール情報取得
 		model.addAttribute("loginUser", loginUser);
+		model.addAttribute("todoList",
+				todoService.getTodosByChild(targetChildId));
+		model.addAttribute("scheduleList",
+				scheduleService.getSchedulesByChild(targetChildId));
 
-        model.addAttribute("todoList",
-                todoService.getTodosByChild(targetChildId));
+		// ===== 演出判定 =====
+		boolean isTodoComplete = "todoComplete".equals(from);
+		boolean canShowEffect = loginUser.isChild() && isTodoComplete;
+		model.addAttribute("canShowEffect", canShowEffect);
 
-        model.addAttribute("scheduleList",
-                scheduleService.getSchedulesByChild(targetChildId));
-		
 		// ポイント・レベル情報取得
 		Point point = pointService.getPointInfo(targetChildId);
 		model.addAttribute("point", point);
-		
-		// レベル（100ポイントごと）
-	    int level = (point.getTotalPoint() / 100) + 1;
-	    model.addAttribute("level", level);
 
-	    // 目標達成フラグ（演出用）
-	    boolean targetAchieved =
-	            point.getTotalPoint() >= point.getTargetPoint();
-	    model.addAttribute("targetAchieved", targetAchieved);
+		// レベル（100ポイントごと）取得
+		int level = (point.getTotalPoint() / 100) + 1;
+		model.addAttribute("level", level);
 
-	 // 前回レベル取得（なければ0）
-	    Integer prevLevel =
-	            (Integer) session.getAttribute("prevLevel");
+		// 前回レベル取得（なければ0）*previous:前の
+		Integer prevLevel = (Integer) session.getAttribute("prevLevel");
+		session.setAttribute("prevLevel", level);
 
-	    model.addAttribute("prevLevel", prevLevel);
-	    session.setAttribute("prevLevel", level);
+		// ===== 演出フラグ ======
+		model.addAttribute("showLevelUp",
+				canShowEffect && prevLevel != null && level > prevLevel);
 
-		
+		if (point.getTotalPoint() <= point.getTargetPoint()) {
+			model.addAttribute("showTargetAchieved",
+					canShowEffect && point.getTotalPoint() >= point.getTargetPoint());
+		}
+
+		model.addAttribute("showPointEffect", canShowEffect);
+
 		// 伝言メモ（全ユーザー分）
 		model.addAttribute("messageList", messageService.getAllMessages());
-		
+
 		return "top";
 	}
 }

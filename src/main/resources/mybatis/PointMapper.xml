@@ -21,4 +21,11 @@ SET target_point = #{targetPoint}
 WHERE child_id = #{childId}
 </update>
 
+<update id="overwriteTotalPoint">
+UPDATE points
+SET total_point = #{totalPoint}
+WHERE child_id = #{childId}
+</update>
+
+
 </mapper>

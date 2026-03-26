@@ -1,12 +1,14 @@
 package com.example.app.controller;
 
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import com.example.app.domain.User;
 import com.example.app.service.LoginService;
@@ -21,29 +23,34 @@ public class LoginController {
 	
 	// ログイン画面表示
 	@GetMapping("/login")
-	public String login() {
+	public String login(Model model) {
+		model.addAttribute("user", new User());
 		return "login";
 	}
 	
 	// ログイン処理
 	@PostMapping("/login")
 	public String doLogin(
-			@RequestParam String loginId,
-			@RequestParam String password,
+			@Valid @ModelAttribute("user") User user,
+			Errors errors,
 			HttpSession session,
 			Model model) {
 		
+		if(errors.hasErrors()) {
+			return "login";
+		}
+		
 		// 認証処理
-		User user = loginService.authenticate(loginId,password);
+		User loginUser = loginService.authenticate(user.getLoginId(),user.getPassword());
 		
 		// 認証失敗
-		if(user == null) {
+		if(loginUser == null) {
 			model.addAttribute("error", "ログインIDまたはパスワードが正しくありません");
 			return "login";
 		}
 		
 		// 認証成功→セッションに保存
-		session.setAttribute("loginUser", user);
+		session.setAttribute("loginUser", loginUser);
 		
 		return "redirect:/top";
 	}

@@ -22,16 +22,31 @@ public class PointServiceImpl implements PointService {
 
 	@Override
 	@Transactional
-	public void addPoint(int childId, int point) {
+	public void addPoint(int childId, Integer point) {
 		pointMapper.updateTotalPoint(childId, point);
 
 	}
 
 	@Override
 	@Transactional
-	public void updateTarget(int childId, int targetPoint) {
+	public void updateTarget(int childId, Integer targetPoint) {
 		pointMapper.updateTargetPoint(childId, targetPoint);
 
+	}
+
+	@Override
+	public void resetTotal(int childId) {
+		
+		 int updatedCount = pointMapper.overwriteTotalPoint(childId, 0);
+		 
+		 if (updatedCount == 0) {
+			 throw new IllegalStateException("ポイントリセット対象が存在しません");
+		 }
+	}
+
+	@Override
+	public void updateTotal(int childId, Integer totalPoint) {
+		pointMapper.overwriteTotalPoint(childId, totalPoint);
 	}
 
 }

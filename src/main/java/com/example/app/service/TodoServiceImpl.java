@@ -41,7 +41,7 @@ public class TodoServiceImpl implements TodoService {
 	 * TODO新規登録
 	 */
 	@Override
-	public void createTodo(int childId, String title, LocalDate dueDate, int point) {
+	public void createTodo(int childId, String title, LocalDate dueDate, Integer point) {
 		Todo todo = new Todo();
         todo.setChildId(childId);
         todo.setTitle(title);
@@ -61,7 +61,7 @@ public class TodoServiceImpl implements TodoService {
 			int childId,
 			String title,
 			LocalDate dueDate,
-			int point) {
+			Integer point) {
 
 		 Todo todo = new Todo();
 	        todo.setId(todoId);
@@ -78,7 +78,13 @@ public class TodoServiceImpl implements TodoService {
      */
     @Override
     public void deleteTodo(int todoId) {
-        todoMapper.deleteTodo(todoId);
+        
+    	int deletedCount = todoMapper.deleteTodo(todoId);
+    	
+    	if (deletedCount == 0) {
+    		throw new IllegalStateException("削除対象のTODOが存在しません");
+    	}
+    	
     }
 
 	/**

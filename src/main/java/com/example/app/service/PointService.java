@@ -6,7 +6,11 @@ public interface PointService {
 	
 	Point getPointInfo(int childId);
 
-    void addPoint(int childId, int point);
+    void addPoint(int childId, Integer point);
 
-    void updateTarget(int childId, int targetPoint);
+    void updateTarget(int childId, Integer targetPoint);
+    
+    void resetTotal(int childId);
+    
+    void updateTotal(int childId, Integer totalPoint);
 }
